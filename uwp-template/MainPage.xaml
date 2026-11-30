@@ -1,0 +1,51 @@
+<Page
+    x:Class="LumiaApp.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{StaticResource MetroBackgroundBrush}"
+    FontFamily="{StaticResource MetroFontFamily}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Classic Metro App Title Header -->
+        <StackPanel Grid.Row="0" Margin="16,12,16,0">
+            <TextBlock Text="LUMIA METRO APP" Style="{StaticResource MetroAppHeaderStyle}" />
+        </StackPanel>
+
+        <!-- Classic Metro Pivot Navigation -->
+        <Pivot Grid.Row="1" Margin="4,0,4,0">
+            <PivotItem>
+                <PivotItem.Header>
+                    <TextBlock Text="home" FontFamily="{StaticResource MetroFontFamily}" FontSize="36" FontWeight="Light" />
+                </PivotItem.Header>
+                <ScrollViewer Padding="12,8,12,24">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="STATUS" Style="{StaticResource MetroSectionHeaderStyle}" />
+                        <TextBlock x:Name="StatusText" Text="Running in Segoe UI / Metro UI on Windows 10 Mobile (1511+)." Style="{StaticResource MetroBodyStyle}" />
+                        <Button Content="test action" Style="{StaticResource MetroAccentButtonStyle}" Click="OnTestClick" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </PivotItem>
+
+            <PivotItem>
+                <PivotItem.Header>
+                    <TextBlock Text="about" FontFamily="{StaticResource MetroFontFamily}" FontSize="36" FontWeight="Light" />
+                </PivotItem.Header>
+                <StackPanel Padding="12,8,12,24" Spacing="8">
+                    <TextBlock Text="DESIGN SYSTEM" Style="{StaticResource MetroSectionHeaderStyle}" />
+                    <TextBlock Text="Built with Codename Metro principles: clean, light, open, fast, content not chrome." Style="{StaticResource MetroSubtleStyle}" />
+                </StackPanel>
+            </PivotItem>
+        </Pivot>
+    </Grid>
+
+    <Page.BottomAppBar>
+        <CommandBar Background="{StaticResource MetroSurfaceBrush}" Foreground="{StaticResource MetroForegroundBrush}">
+            <AppBarButton Icon="Refresh" Label="refresh" Click="OnTestClick" />
+        </CommandBar>
+    </Page.BottomAppBar>
+</Page>
