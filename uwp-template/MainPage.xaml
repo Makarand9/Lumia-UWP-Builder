@@ -23,10 +23,10 @@
                     <TextBlock Text="home" FontFamily="{StaticResource MetroFontFamily}" FontSize="36" FontWeight="Light" />
                 </PivotItem.Header>
                 <ScrollViewer Padding="12,8,12,24">
-                    <StackPanel Spacing="10">
+                    <StackPanel>
                         <TextBlock Text="STATUS" Style="{StaticResource MetroSectionHeaderStyle}" />
-                        <TextBlock x:Name="StatusText" Text="Running in Segoe UI / Metro UI on Windows 10 Mobile (1511+)." Style="{StaticResource MetroBodyStyle}" />
-                        <Button Content="test action" Style="{StaticResource MetroAccentButtonStyle}" Click="OnTestClick" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                        <TextBlock x:Name="StatusText" Text="Running in Segoe UI / Metro UI on Windows 10 Mobile (1511+)." Style="{StaticResource MetroBodyStyle}" Margin="0,6,0,12" />
+                        <Button Content="test action" Style="{StaticResource MetroAccentButtonStyle}" Click="OnTestClick" HorizontalAlignment="Left" />
                     </StackPanel>
                 </ScrollViewer>
             </PivotItem>
@@ -35,9 +35,9 @@
                 <PivotItem.Header>
                     <TextBlock Text="about" FontFamily="{StaticResource MetroFontFamily}" FontSize="36" FontWeight="Light" />
                 </PivotItem.Header>
-                <StackPanel Padding="12,8,12,24" Spacing="8">
+                <StackPanel Padding="12,8,12,24">
                     <TextBlock Text="DESIGN SYSTEM" Style="{StaticResource MetroSectionHeaderStyle}" />
-                    <TextBlock Text="Built with Codename Metro principles: clean, light, open, fast, content not chrome." Style="{StaticResource MetroSubtleStyle}" />
+                    <TextBlock Text="Built with Codename Metro principles: clean, light, open, fast, content not chrome." Style="{StaticResource MetroSubtleStyle}" Margin="0,6,0,0" />
                 </StackPanel>
             </PivotItem>
         </Pivot>
