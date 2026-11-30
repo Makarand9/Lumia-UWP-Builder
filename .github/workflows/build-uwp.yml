@@ -1,0 +1,50 @@
+name: Build Lumia ARM UWP App
+
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "uwp-template/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Generate self-signed test certificate
+        shell: pwsh
+        run: |
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=LumiaBuilder" -KeyUsage DigitalSignature -FriendlyName "LumiaBuilderTest" -CertStoreLocation "Cert:\CurrentUser\My" -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $pwd = ConvertTo-SecureString -String "lumia123" -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath "uwp-template/LumiaBuilder_TempKey.pfx" -Password $pwd
+          Export-Certificate -Cert $cert -FilePath "uwp-template/LumiaBuilder_TempKey.cer"
+
+      - name: Restore NuGet packages
+        run: msbuild uwp-template/LumiaApp.csproj /t:Restore /p:Configuration=Release /p:Platform=ARM
+
+      - name: Build ARM .appx package
+        run: >
+          msbuild uwp-template/LumiaApp.csproj
+          /p:Configuration=Release
+          /p:Platform=ARM
+          /p:AppxBundle=Never
+          /p:UapAppxPackageBuildMode=SideloadOnly
+          /p:PackageCertificateKeyFile=LumiaBuilder_TempKey.pfx
+          /p:PackageCertificatePassword=lumia123
+
+      - name: Upload .appx artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumia-appx-arm
+          path: |
+            uwp-template/AppPackages/**/*.appx
+            uwp-template/AppPackages/**/*.cer
+            uwp-template/LumiaBuilder_TempKey.cer
+            
