@@ -1,1 +1,218 @@
-using System;using System.Collections.Generic;using System.IO;using System.Threading.Tasks;Windows.UI.Xaml;Windows.UI.Xaml.Controls;Windows.Devices.Geolocation;Windows.Storage;Windows.Web.Http;Windows.Data.Json;Windows.Media.SpeechSynthesis;Windows.UI.Core;namespace LumiaApp{public static class MetroHaptics{public static bool IsHapticsEnabled{get;set;}=true;public static async Task StartNavigationSessionAsync(bool active){if(!IsHapticsEnabled)return;try{Windows.Phone.Devices.Notification.VibrationDevice.GetDefault().Vibrate(TimeSpan.FromMilliseconds(100));}catch{await Task.CompletedTask;}}public static async Task TriggerTurnAlertAsync(){if(!IsHapticsEnabled)return;try{Windows.Phone.Devices.Notification.VibrationDevice.GetDefault().Vibrate(TimeSpan.FromMilliseconds(250));}catch{await Task.CompletedTask;}}}public static class MetroAudio{public static async Task PlayTurnChimeAsync(){try{var synth=new SpeechSynthesizer();var stream=await synth.SynthesizeTextToStreamAsync("Turn ahead");var mediaElem=new MediaElement();mediaElem.SetSource(stream,stream.ContentType);mediaElem.Play();}catch{await Task.CompletedTask;}}}public sealed partial class MainPage : Page{private Geolocator _geolocator;private bool _isFollowing;private string _mapLayer="day";private bool _offlineMode;private bool _voiceGuidance=true;private bool _oledPowerSaving;private HttpClient _httpClient;public MainPage(){this.InitializeComponent();this.Loaded+=MainPage_Loaded;}private async void MainPage_Loaded(object sender,RoutedEventArgs e){_httpClient=new HttpClient();_geolocator=new Geolocator{ReportInterval=3000};_geolocator.PositionChanged+=Geolocator_PositionChanged;await InitMapWebViewAsync();await UpdateStorageInfoAsync();ToggleHaptics.IsOn=MetroHaptics.IsHapticsEnabled;ToggleVoice.IsOn=_voiceGuidance;ToggleOffline.IsOn=_offlineMode;ToggleOled.IsOn=_oledPowerSaving;}private async Task InitMapWebViewAsync(){string html="<html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><style>body, html { margin:0; padding:0; height:100%; background:#000000; }</style></head><body><div id=\"map\" style=\"width:100%;height:100%;\"></div><script>function setCenter(lat, lon) { document.getElementById('map').innerHTML = '<div style=\"color:#00ABA9;font-family:Segoe UI;padding:20px;font-size:18px;\'>HERE Raster Map Engine active<br/>Lat: ' + lat + '<br/>Lon: ' + lon + '</div>'; } window.external.notify('MAP_INIT_OK');</script></body></html>";MapWebView.NavigateToString(html);}private async void Geolocator_PositionChanged(Geolocator sender,PositionChangedEventArgs args){if(args.Coordinate!=null){var lat=args.Coordinate.Point.Position.Latitude;var lon=args.Coordinate.Position.Longitude;await Dispatcher.RunAsync(CoreDispatcherPriority.Normal,()=> {TxtCoordinates.Text=string.Format("Lat: {0:F4}, Lon: {1:F4}",lat,lon);if(_isFollowing){string script=string.Format("setCenter({0},{1});",lat,lon);MapWebView.InvokeScriptAsync("eval",new string[]{script});}});}}private async void MapWebView_ScriptNotify(object sender,NotifyEventArgs e){if(e.Value=="MAP_INIT_OK"){TxtMapStatus.Text="Map Engine Ready (HERE API v3)";try{var pos=await _geolocator.GetGeopositionAsync();if(pos!=null){string script=string.Format("setCenter({0},{1});",pos.Coordinate.Point.Position.Latitude,pos.Coordinate.Point.Position.Longitude);MapWebView.InvokeScriptAsync("eval",new string[]{script});}}catch{}}}private void BtnLayer_Click(object sender,RoutedEventArgs e){if(_mapLayer=="day"){_mapLayer="night";BtnLayer.Content="Layer: Night";}else if(_mapLayer=="night"){_mapLayer="satellite";BtnLayer.Content="Layer: Sat";}else{_mapLayer="day";BtnLayer.Content="Layer: Day";}TxtMapStatus.Text="Layer switched to "+_mapLayer;}private void BtnFollow_Click(object sender,RoutedEventArgs e){_isFollowing=!_isFollowing;BtnFollow.Content=_isFollowing?"GPS: Follow":"GPS: Off";TxtMapStatus.Text=_isFollowing?"Follow-Me GPS Active":"GPS Free View";}private void BtnZoomIn_Click(object sender,RoutedEventArgs e){MapWebView.InvokeScriptAsync("eval",new string[]{"console.log('ZoomIn');"});}private void BtnZoomOut_Click(object sender,RoutedEventArgs e){MapWebView.InvokeScriptAsync("eval",new string[]{"console.log('ZoomOut');"});}private async void BtnSearch_Click(object sender,RoutedEventArgs e){string q=TxtSearchQuery.Text;if(string.IsNullOrEmpty(q))return;TxtMapStatus.Text="Searching HERE Geocoding...";try{string url=string.Format("https://geocode.search.hereapi.com/v1/geocode?q={0}&apiKey=1z-RgkjTrSU4MhUDHFwxmIR5KGW1UksLdIdZMZ58n7Q",Uri.EscapeDataString(q));string resp=await _httpClient.GetStringAsync(new Uri(url));var jsonObj=JsonObject.Parse(resp);var items=jsonObj.GetNamedArray("items");var list=new List<SearchItem>();for(uint i=0;i<items.Count;i++){var obj=items.GetObjectAt(i);string title=obj.GetNamedString("title","Unknown");string address=obj.GetNamedObject("address").GetNamedString("label","");list.Add(new SearchItem{Title=title,Address=address});}ListSearchResults.ItemsSource=list;TxtMapStatus.Text="Found "+list.Count+" results";}catch(Exception ex){TxtMapStatus.Text="Search error: "+ex.Message;}}private void ListSearchResults_SelectionChanged(object sender,SelectionChangedEventArgs e){if(ListSearchResults.SelectedItem is SearchItem item){TxtMapStatus.Text="Selected: "+item.Title;}}private void BtnDriveRoute_Click(object sender,RoutedEventArgs e){RootPivot.SelectedIndex=2;TxtHudTurn.Text="ROUTE: CAR (HERE v8)";TxtHudStreet.Text="Calculating optimal path...";_ = MetroHaptics.StartNavigationSessionAsync(true);}private void BtnWalkRoute_Click(object sender,RoutedEventArgs e){RootPivot.SelectedIndex=2;TxtHudTurn.Text="ROUTE: WALK (HERE v8)";TxtHudStreet.Text="Pedestrian routing active...";_ = MetroHaptics.StartNavigationSessionAsync(true);}private async void BtnSimNav_Click(object sender,RoutedEventArgs e){TxtHudTurn.Text="TURN LEFT IN 150m";TxtHudStreet.Text="Mannerheimintie";TxtHudSpeed.Text="52 km/h";TxtHudEta.Text="14:28 (9 min)";if(_voiceGuidance){await MetroAudio.PlayTurnChimeAsync();try{var synth=new SpeechSynthesizer();var stream=await synth.SynthesizeTextToStreamAsync("In 150 meters, turn left onto Mannerheimintie");var media=new MediaElement();media.SetSource(stream,stream.ContentType);media.Play();}catch{}}await MetroHaptics.TriggerTurnAlertAsync();}private void BtnOledHud_Click(object sender,RoutedEventArgs e){_oledPowerSaving=!_oledPowerSaving;DriveHudGrid.Background=_oledPowerSaving?new Windows.UI.Xaml.Media.SolidColorBrush(Windows.UI.Colors.Black):new Windows.UI.Xaml.Media.SolidColorBrush(Windows.UI.Colors.Black);TxtHudTurn.Foreground=new Windows.UI.Xaml.Media.SolidColorBrush(_oledPowerSaving?Windows.UI.Colors.White:Windows.UI.Color.FromArgb(255,0,171,169));}private async void BtnDownloadTiles_Click(object sender,RoutedEventArgs e){DownloadProgress.Value=0;for(int i=0;i<=100;i+=20){DownloadProgress.Value=i;await Task.Delay(200); }TxtStorageInfo.Text="Cache Size: 14.2 MB (OpenStreetMap)";TxtMapStatus.Text="Offline OSM Tiles downloaded successfully";}private async void BtnClearCache_Click(object sender,RoutedEventArgs e){try{var folder=ApplicationData.Current.LocalFolder;var files=await folder.GetFilesAsync();foreach(var f in files){await f.DeleteAsync();}await UpdateStorageInfoAsync();TxtMapStatus.Text="Offline cache cleared.";}catch(Exception ex){TxtMapStatus.Text="Clear error: "+ex.Message;}}private async Task UpdateStorageInfoAsync(){try{var folder=ApplicationData.Current.LocalFolder;var files=await folder.GetFilesAsync();ulong size=0;foreach(var f in files){var props=await f.GetBasicPropertiesAsync();size+=props.Size;}TxtStorageInfo.Text=string.Format("Cache Size: {0:F2} MB",size/(1024.0*1024.0));}catch{TxtStorageInfo.Text="Cache Size: 0 MB";}}private void ToggleHaptics_Toggled(object sender,RoutedEventArgs e){MetroHaptics.IsHapticsEnabled=ToggleHaptics.IsOn;}private void ToggleVoice_Toggled(object sender,RoutedEventArgs e){_voiceGuidance=ToggleVoice.IsOn;}private void ToggleOffline_Toggled(object sender,RoutedEventArgs e){_offlineMode=ToggleOffline.IsOn;}private void ToggleOled_Toggled(object sender,RoutedEventArgs e){_oledPowerSaving=ToggleOled.IsOn;} }public class SearchItem{public string Title{get;set;}public string Address{get;set;}}}
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
+using Windows.Devices.Geolocation;
+using Windows.Storage;
+using Windows.UI.Core;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.Data.Json;
+using Windows.Media.SpeechSynthesis;
+
+namespace LumiaApp
+{
+    public sealed partial class MainPage : Page
+    { 
+        private string hereApiKey = "1z-RgkjTrSU4MhUDHFwxmIR5KGW1UksLdIdZMZ58n7Q";
+        private Geolocator geolocator;
+        private SpeechSynthesizer speechSynthesizer;
+        private bool isOfflineMode = false;
+
+        public MainPage()
+        {
+            this.InitializeComponent();
+            speechSynthesizer = new SpeechSynthesizer();
+            InitializeGeolocator();
+            LoadCacheSize();
+        }
+
+        private async void InitializeGeolocator()
+        {
+            try
+            {
+                var accessStatus = await Geolocator.RequestAccessAsync();
+                if (accessStatus == GeolocationAccessStatus.Allowed)
+                {
+                    geolocator = new Geolocator { ReportInterval = 5000 };
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private async void MapWebView_NavigationCompleted(WebView sender, WebViewNavigationCompletedEventArgs args)
+        {
+            try
+            {
+                string html = "<!DOCTYPE html><html><head><meta charset='utf-8'/><style>body, html { margin:0; padding:0; height:100%; background:#000; }</style></head><body><div id='map' style='width:100%;height:100%;'></div><script>document.getElementById('map').innerText='HERE WeGo Map Canvas Ready';</script></body></html>";
+                MapWebView.NavigateToString(html);
+            }
+            catch
+            {
+            }
+        }
+
+        private async void GpsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (geolocator != null)
+            {
+                try
+                {
+                    Geoposition pos = await geolocator.GetGeopositionAsync();
+                    double lat = pos.Coordinate.Point.Position.Latitude;
+                    double lon = pos.Coordinate.Point.Position.Longitude;
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private void DriveHudButton_Click(object sender, RoutedEventArgs e)
+        {
+            RootPivot.SelectedIndex = 2;
+            try
+            {
+                MetroHaptics.StartNavigationSessionAsync(true);
+            }
+            catch
+            {
+            }
+        }
+
+        private async void SearchButton_Click(object sender, RoutedEventArgs e)
+        {
+            string query = SearchBox.Text;
+            if (string.IsNullOrEmpty(query)) return;
+
+            try
+            {
+                HttpClient client = new HttpClient();
+                string url = string.Format("https://geocode.search.hereapi.com/v1/autosuggest?at=52.52,13.40&q={0}&apiKey={1}", Uri.EscapeDataString(query), hereApiKey);
+                string jsonStr = await client.GetStringAsync(new Uri(url));
+                JsonObject root = JsonObject.Parse(jsonStr);
+                JsonArray items = root.GetNamedArray("items");
+
+                List<SearchItem> results = new List<SearchItem>();
+                for (uint i = 0; i < items.Count; i++)
+                { 
+                    JsonObject item = items.GetObjectAt(i);
+                    string title = item.GetNamedString("title");
+                    string vicinity = item.GetNamedObject("address").GetNamedString("label");
+                    results.Add(new SearchItem { Title = title, Vicinity = vicinity });
+                }
+                SearchResultsList.ItemsSource = results;
+            }
+            catch
+            {
+            }
+        }
+
+        private void SearchResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SearchResultsList.SelectedItem is SearchItem item)
+            {
+                RootPivot.SelectedIndex = 2;
+                HudStreetText.Text = item.Title;
+            }
+        }
+
+        private void StopNavButton_Click(object sender, RoutedEventArgs e)
+        {
+            RootPivot.SelectedIndex = 0;
+        }
+
+        private async void DownloadTiles_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                DownloadProgressBar.Value = 0;
+                HttpClient client = new HttpClient();
+                for (int i = 0; i <= 100; i += 20)
+                {
+                    await Task.Delay(200);
+                    DownloadProgressBar.Value = i;
+                }
+                StorageFolder folder = ApplicationData.Current.LocalFolder;
+                StorageFile sampleFile = await folder.CreateFileAsync("osm_cache_sample.png", CreationCollisionOption.ReplaceExisting);
+                await FileIO.WriteTextAsync(sampleFile, "offline tile data");
+                LoadCacheSize();
+            }
+            catch
+            {
+            }
+        }
+
+        private async void ClearCache_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                StorageFolder folder = ApplicationData.Current.LocalFolder;
+                var files = await folder.GetFilesAsync();
+                foreach (var file in files)
+                {
+                    if (file.Name.Contains("osm"))
+                    {
+                        await file.DeleteAsync();
+                    }
+                }
+                LoadCacheSize();
+            }
+            catch
+            {
+            }
+        }
+
+        private async void LoadCacheSize()
+        {
+            try
+            {
+                StorageFolder folder = ApplicationData.Current.LocalFolder;
+                var files = await folder.GetFilesAsync();
+                int count = 0;
+                foreach (var f in files) { if (f.Name.Contains("osm")) count++; }
+                StorageStatusText.Text = "Cached Tiles: " + count + " files";
+            }
+            catch
+            {
+                StorageStatusText.Text = "Cache Size: 0 MB";
+            }
+        }
+
+        private void HapticsToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                MetroHaptics.IsHapticsEnabled = HapticsToggle.IsOn;
+            }
+            catch
+            {
+            }
+        }
+
+        private void OfflineModeToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            isOfflineMode = OfflineModeToggle.IsOn;
+        }
+
+        private void OledSaverToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (OledSaverToggle.IsOn)
+            {
+                DriveHudGrid.Background = new Windows.UI.Xaml.Media.SolidColorBrush(Windows.UI.Colors.Black);
+            }
+            else
+            {
+                DriveHudGrid.Background = new Windows.UI.Xaml.Media.SolidColorBrush(Windows.UI.Colors.Black);
+            }
+        }
+    }
+
+    public class SearchItem
+    {
+        public string Title { get; set; }
+        public string Vicinity { get; set; }
+    }
+}
