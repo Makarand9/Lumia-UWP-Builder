@@ -53,7 +53,7 @@ namespace LumiaApp
                 Description = "Turn-by-turn GPS navigation"
             };
             session.Revoked += (s, e) => { _navSession = null; };
-            var result = await session.RequestAsync();
+            var result = await session.RequestExtensionAsync();
             if (result == ExtendedExecutionResult.Allowed)
             {
                 _navSession = session;
