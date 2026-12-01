@@ -774,3 +774,4 @@ namespace LumiaApp
             return result;
         }
     }
+}
