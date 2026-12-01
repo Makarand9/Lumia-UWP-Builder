@@ -129,7 +129,7 @@ namespace LumiaApp
         {
             await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
             {
-                UpdateGpsPosition(args.Coordinate);
+                UpdateGpsPosition(args.Position.Coordinate);
             });
         }
 
