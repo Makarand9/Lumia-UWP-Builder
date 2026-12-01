@@ -1,32 +1,91 @@
-<Page x:Class="LumiaApp.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:LumiaApp" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d" Background="#000000">
-<Grid Background="#000000">
-<Pivot x:Name="RootPivot" Background="#000000" Foreground="#FFFFFF" SelectionChanged="RootPivot_SelectionChanged">
-<PivotItem Header="map">
-<Grid>
-<WebView x:Name="MapWebView" NavigationCompleted="MapWebView_NavigationCompleted" />
-<StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,16,80">
-<Button x:Name="GpsBtn" Content="GPS" Click="GpsBtn_Click" Background="#1A1A1A" Foreground="#00ABA9" Width="64" Height="64" Margin="0,0,0,12" FontSize="14" />
-<Button x:Name="LayerBtn" Content="Layer" Click="LayerBtn_Click" Background="#1A1A1A" Foreground="#FFFFFF" Width="64" Height="64" FontSize="14" />
+<Page
+x:Class="LumiaApp.MainPage"
+xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+mc:Ignorable="d"
+Background="#000000">
+​<Grid Background="#000000">
+<Pivot x:Name="MainPivot" Foreground="#FFFFFF" Background="#000000">
+<Pivot.Title>
+<StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+<TextBlock Text="HERE" FontSize="18" FontWeight="Bold" Foreground="#00ABA9"/>
+<TextBlock Text=" MAPS" FontSize="18" FontWeight="Light" Foreground="#FFFFFF"/>
 </StackPanel>
+</Pivot.Title>
+​<!-- TAB 1: MAP -->
+<PivotItem Header="map">
+<Grid Background="#000000">
+<!-- Interactive Slippy Tile Map Canvas -->
+<Canvas x:Name="MapCanvas"
+Background="#0A0A0A"
+ManipulationMode="TranslateX,TranslateY"
+ManipulationDelta="MapCanvas_ManipulationDelta"
+ManipulationCompleted="MapCanvas_ManipulationCompleted"
+SizeChanged="MapCanvas_SizeChanged">
+<Canvas x:Name="TileLayer"/>
+<Polyline x:Name="RoutePolyline" Stroke="#00ABA9" StrokeThickness="5" StrokeLineJoin="Round"/>
+<Ellipse x:Name="GpsOuterDot" Width="22" Height="22" Fill="#4400ABA9" Visibility="Collapsed"/>
+<Ellipse x:Name="GpsInnerDot" Width="12" Height="12" Fill="#00ABA9" Stroke="#FFFFFF" StrokeThickness="2" Visibility="Collapsed"/>
+<Ellipse x:Name="DestDot" Width="16" Height="16" Fill="#E51400" Stroke="#FFFFFF" StrokeThickness="2" Visibility="Collapsed"/>
+</Canvas>
+​<!-- Top Map Controls -->
+<StackPanel VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,12,12,0">
+<Button x:Name="BtnMapLayer" Content="day" Click="BtnMapLayer_Click"
+Background="#CC1A1A1A" Foreground="#FFFFFF" BorderBrush="#00ABA9" BorderThickness="1"
+Width="92" Height="38" Margin="0,0,0,8"/>
+<Button x:Name="BtnFollowGps" Content="gps: on" Click="BtnFollowGps_Click"
+Background="#CC1A1A1A" Foreground="#00ABA9" BorderBrush="#00ABA9" BorderThickness="1"
+Width="92" Height="38" Margin="0,0,0,8"/>
+<Button x:Name="BtnZoomIn" Content="+" Click="BtnZoomIn_Click"
+Background="#CC1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" BorderThickness="1"
+Width="92" Height="38" FontSize="18" Margin="0,0,0,6"/>
+<Button x:Name="BtnZoomOut" Content="-" Click="BtnZoomOut_Click"
+Background="#CC1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" BorderThickness="1"
+Width="92" Height="38" FontSize="18"/>
+</StackPanel>
+​<!-- Bottom Map Status Bar -->
+<Border VerticalAlignment="Bottom" Background="#DD0A0A0A" BorderBrush="#222222" BorderThickness="0,1,0,0" Padding="12,10">
+<StackPanel>
+<TextBlock x:Name="TxtMapStatus" Text="Locating GPS..." Foreground="#00ABA9" FontSize="14" FontWeight="SemiBold"/>
+<TextBlock x:Name="TxtMapCoords" Text="Zoom 14 | Center: --, --" Foreground="#AAAAAA" FontSize="12" Margin="0,2,0,0"/>
+</StackPanel>
+</Border>
 </Grid>
 </PivotItem>
+​<!-- TAB 2: SEARCH -->
 <PivotItem Header="search">
-<Grid>
+<Grid Background="#000000" Margin="12,8,12,12">
 <Grid.RowDefinitions>
+<RowDefinition Height="Auto"/>
 <RowDefinition Height="Auto"/>
 <RowDefinition Height="*"/>
 </Grid.RowDefinitions>
-<StackPanel Grid.Row="0" Margin="12">
-<TextBox x:Name="SearchBox" PlaceholderText="Search HERE places..." Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#00ABA9" Margin="0,0,0,8" />
-<Button Content="Search" Click="SearchBtn_Click" Background="#00ABA9" Foreground="#FFFFFF" HorizontalAlignment="Stretch" Height="48" />
+​<Grid Grid.Row="0" Margin="0,0,0,10">
+<Grid.ColumnDefinitions>
+<ColumnDefinition Width="*"/>
+<ColumnDefinition Width="Auto"/>
+</Grid.ColumnDefinitions>
+<TextBox x:Name="TxtSearchBox" Grid.Column="0" PlaceholderText="Search places, cities, addresses..."
+Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#00ABA9" Margin="0,0,8,0"/>
+<Button x:Name="BtnSearchGo" Grid.Column="1" Content="search" Click="BtnSearchGo_Click"
+Background="#00ABA9" Foreground="#000000" FontWeight="Bold" Padding="16,8"/>
+</Grid>
+​<!-- Transport Mode Selector -->
+<StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+<Button x:Name="BtnModeCar" Content="car" Click="BtnModeCar_Click" Background="#00ABA9" Foreground="#000000" FontWeight="Bold" Margin="0,0,8,0" Padding="14,6"/>
+<Button x:Name="BtnModeWalk" Content="walk" Click="BtnModeWalk_Click" Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" BorderThickness="1" Margin="0,0,8,0" Padding="14,6"/>
+<Button x:Name="BtnModeBike" Content="bike" Click="BtnModeBike_Click" Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" BorderThickness="1" Padding="14,6"/>
 </StackPanel>
-<ListView x:Name="SearchResultsList" Grid.Row="1" SelectionChanged="SearchResultsList_SelectionChanged" Margin="12,0,12,12">
+​<ListView x:Name="ListSearchResults" Grid.Row="2" SelectionChanged="ListSearchResults_SelectionChanged" Background="#000000">
 <ListView.ItemTemplate>
 <DataTemplate>
-<Border Background="#1A1A1A" Margin="0,0,0,8" Padding="12">
+<Border BorderBrush="#222222" BorderThickness="0,0,0,1" Padding="4,10">
 <StackPanel>
-<TextBlock Text="{Binding Title}" Foreground="#FFFFFF" FontSize="18" />
-<TextBlock Text="{Binding Vicinity}" Foreground="#A6A6A6" FontSize="14" Margin="0,4,0,0" />
+<TextBlock Text="{Binding Title}" Foreground="#FFFFFF" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+<TextBlock Text="{Binding Address}" Foreground="#AAAAAA" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+<TextBlock Text="{Binding DistanceLabel}" Foreground="#00ABA9" FontSize="12" Margin="0,2,0,0"/>
 </StackPanel>
 </Border>
 </DataTemplate>
@@ -34,53 +93,88 @@
 </ListView>
 </Grid>
 </PivotItem>
+​<!-- TAB 3: DRIVE+ -->
 <PivotItem Header="drive+">
-<Grid x:Name="DriveHudGrid" Background="#000000">
+<Grid x:Name="DriveRootGrid" Background="#000000" Margin="12,8,12,12">
 <Grid.RowDefinitions>
 <RowDefinition Height="Auto"/>
-<RowDefinition Height="*"/>
 <RowDefinition Height="Auto"/>
+<RowDefinition Height="*"/>
 </Grid.RowDefinitions>
-<Border Grid.Row="0" Background="#1A1A1A" Padding="16" Margin="12">
-<Grid>
-<Grid.ColumnDefinitions>
-<ColumnDefinition Width="Auto"/>
-<ColumnDefinition Width="*"/>
-</Grid.ColumnDefinitions>
-<TextBlock x:Name="HudTurnArrow" Text="?" Foreground="#00ABA9" FontSize="54" FontWeight="Bold" VerticalAlignment="Center" />
-<StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-<TextBlock x:Name="HudDistance" Text="200 m" Foreground="#FFFFFF" FontSize="36" FontWeight="Bold" />
-<TextBlock x:Name="HudStreet" Text="Turn right onto Main St" Foreground="#A6A6A6" FontSize="18" />
+​<!-- Active Turn Banner -->
+<Border x:Name="DriveBanner" Grid.Row="0" Background="#111111" BorderBrush="#00ABA9" BorderThickness="2" Padding="16" Margin="0,0,0,12">
+<StackPanel>
+<TextBlock x:Name="TxtDriveDist" Text="--" Foreground="#00ABA9" FontSize="34" FontWeight="Bold"/>
+<TextBlock x:Name="TxtDriveInstruction" Text="Search a place to start Drive+ guidance" Foreground="#FFFFFF" FontSize="18" TextWrapping="Wrap" Margin="0,4,0,8"/>
+<StackPanel Orientation="Horizontal">
+<TextBlock x:Name="TxtDriveEta" Text="ETA: --" Foreground="#CCCCCC" FontSize="14" Margin="0,0,18,0"/>
+<TextBlock x:Name="TxtDriveSpeed" Text="0 km/h" Foreground="#CCCCCC" FontSize="14"/>
 </StackPanel>
-</Grid>
+</StackPanel>
 </Border>
-<StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-<TextBlock x:Name="HudSpeed" Text="45" Foreground="#FFFFFF" FontSize="80" FontWeight="Bold" HorizontalAlignment="Center" />
-<TextBlock Text="km/h" Foreground="#00ABA9" FontSize="18" HorizontalAlignment="Center" />
+​<!-- Drive+ Action Buttons -->
+<StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+<Button x:Name="BtnStartNav" Content="start nav" Click="BtnStartNav_Click" Background="#00ABA9" Foreground="#000000" FontWeight="Bold" Margin="0,0,8,0" Padding="14,8"/>
+<Button x:Name="BtnStopNav" Content="stop" Click="BtnStopNav_Click" Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#E51400" BorderThickness="1" Margin="0,0,8,0" Padding="14,8"/>
+<Button x:Name="BtnOledToggle" Content="oled saver" Click="BtnOledToggle_Click" Background="#1A1A1A" Foreground="#00ABA9" BorderBrush="#00ABA9" BorderThickness="1" Padding="14,8"/>
 </StackPanel>
-<StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Stretch" Margin="12">
-<Button Content="End Drive" Click="EndDriveBtn_Click" Background="#1A1A1A" Foreground="#FFFFFF" Height="48" Width="160" Margin="0,0,12,0" />
-<Button x:Name="OledHudBtn" Content="OLED HUD" Click="OledHudBtn_Click" Background="#00ABA9" Foreground="#FFFFFF" Height="48" Width="160" />
+​<!-- Maneuver Steps -->
+<ListView x:Name="ListManeuvers" Grid.Row="2" Background="#000000">
+<ListView.ItemTemplate>
+<DataTemplate>
+<Border BorderBrush="#222222" BorderThickness="0,0,0,1" Padding="4,8">
+<StackPanel>
+<TextBlock Text="{Binding Instruction}" Foreground="#FFFFFF" FontSize="14" TextWrapping="Wrap"/>
+<TextBlock Text="{Binding Meta}" Foreground="#00ABA9" FontSize="12" Margin="0,2,0,0"/>
+</StackPanel>
+</Border>
+</DataTemplate>
+</ListView.ItemTemplate>
+</ListView>
+​<!-- Google Maps Style OLED Power Saving Overlay -->
+<Grid x:Name="OledOverlay" Grid.RowSpan="3" Background="#000000" Visibility="Collapsed" Padding="20">
+<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+<TextBlock x:Name="TxtOledDist" Text="--" Foreground="#FFFFFF" FontSize="52" FontWeight="Bold" HorizontalAlignment="Center"/>
+<TextBlock x:Name="TxtOledInstruction" Text="Follow route" Foreground="#00ABA9" FontSize="22" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,20"/>
+<TextBlock x:Name="TxtOledMeta" Text="ETA: --   |   0 km/h" Foreground="#888888" FontSize="16" HorizontalAlignment="Center" Margin="0,0,0,32"/>
+<Button Content="exit oled mode" Click="BtnOledToggle_Click" Background="#000000" Foreground="#00ABA9" BorderBrush="#333333" BorderThickness="1" HorizontalAlignment="Center" Padding="20,10"/>
 </StackPanel>
 </Grid>
+</Grid>
 </PivotItem>
+​<!-- TAB 4: OFFLINE OSM DOWNLOADER -->
 <PivotItem Header="offline">
-<StackPanel Margin="16">
-<TextBlock Text="Offline Map Cache" Foreground="#00ABA9" FontSize="24" Margin="0,0,0,12" />
-<TextBlock x:Name="CacheStatsText" Text="Cached tiles: 0 (0 MB)" Foreground="#FFFFFF" FontSize="16" Margin="0,0,0,12" />
-<ProgressBar x:Name="DownloadProgress" Maximum="100" Value="0" Margin="0,0,0,12" />
-<Button Content="Download Region Tiles" Click="DownloadTilesBtn_Click" Background="#00ABA9" Foreground="#FFFFFF" HorizontalAlignment="Stretch" Height="48" Margin="0,0,0,12" />
-<Button Content="Clear Cache" Click="ClearCacheBtn_Click" Background="#1A1A1A" Foreground="#FFFFFF" HorizontalAlignment="Stretch" Height="48" />
+<ScrollViewer Background="#000000">
+<StackPanel Margin="12,8,12,20">
+<TextBlock Text="OPENSTREETMAP OFFLINE TILES" Foreground="#00ABA9" FontSize="13" FontWeight="Bold" Margin="0,0,0,8"/>
+<TextBlock Text="Downloads real OSM map tiles around your current map center into phone storage for offline use." Foreground="#CCCCCC" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,14"/>
+​<TextBlock x:Name="TxtOsmTarget" Text="Center: Current Map View (Zoom 11-14, ~3 km radius)" Foreground="#FFFFFF" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,12"/>
+​<StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+<Button x:Name="BtnOsmDownload" Content="download region" Click="BtnOsmDownload_Click" Background="#00ABA9" Foreground="#000000" FontWeight="Bold" Margin="0,0,8,0" Padding="14,8"/>
+<Button x:Name="BtnOsmCancel" Content="cancel" Click="BtnOsmCancel_Click" Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" BorderThickness="1" Margin="0,0,8,0" Padding="14,8"/>
+<Button x:Name="BtnOsmClear" Content="clear cache" Click="BtnOsmClear_Click" Background="#1A1A1A" Foreground="#E51400" BorderBrush="#E51400" BorderThickness="1" Padding="14,8"/>
 </StackPanel>
+​<ProgressBar x:Name="OsmProgressBar" Minimum="0" Maximum="100" Value="0" Foreground="#00ABA9" Background="#222222" Height="10" Margin="0,0,0,8"/>
+<TextBlock x:Name="TxtOsmProgress" Text="Idle" Foreground="#00ABA9" FontSize="13" Margin="0,0,0,6"/>
+<TextBlock x:Name="TxtOsmStorage" Text="Cached tiles: calculating..." Foreground="#AAAAAA" FontSize="13"/>
+</StackPanel>
+</ScrollViewer>
 </PivotItem>
+​<!-- TAB 5: SETTINGS -->
 <PivotItem Header="settings">
-<StackPanel Margin="16">
-<TextBlock Text="Settings" Foreground="#00ABA9" FontSize="24" Margin="0,0,0,16" />
-<ToggleSwitch x:Name="HapticsToggle" Header="Vibration Haptics" Toggled="HapticsToggle_Toggled" Margin="0,0,0,12" />
-<ToggleSwitch x:Name="VoiceToggle" Header="Voice Guidance" Toggled="VoiceToggle_Toggled" Margin="0,0,0,12" />
-<ToggleSwitch x:Name="OfflineToggle" Header="Offline Mode" Toggled="OfflineToggle_Toggled" Margin="0,0,0,12" />
-<ToggleSwitch x:Name="OledModeToggle" Header="OLED Power Saving Mode" Toggled="OledModeToggle_Toggled" Margin="0,0,0,12" />
+<ScrollViewer Background="#000000">
+<StackPanel Margin="12,8,12,20">
+<TextBlock Text="HERE PLATFORM API KEY" Foreground="#00ABA9" FontSize="13" FontWeight="Bold" Margin="0,0,0,6"/>
+<TextBox x:Name="TxtHereApiKey" PlaceholderText="Paste your HERE Platform API key..."
+Background="#1A1A1A" Foreground="#FFFFFF" BorderBrush="#444444" Margin="0,0,0,8"/>
+<Button x:Name="BtnSaveApiKey" Content="save api key" Click="BtnSaveApiKey_Click"
+Background="#00ABA9" Foreground="#000000" FontWeight="Bold" Margin="0,0,0,18" Padding="16,8"/>
+​<ToggleSwitch x:Name="ToggleHaptics" Header="Vibration Haptics (200m / 50m)" Toggled="ToggleHaptics_Toggled" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+<ToggleSwitch x:Name="ToggleVoice" Header="Offline Voice Guidance" Toggled="ToggleVoice_Toggled" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+<ToggleSwitch x:Name="ToggleOffline" Header="Force Offline OSM Tiles" Toggled="ToggleOffline_Toggled" Foreground="#FFFFFF" Margin="0,0,0,10"/>
+<ToggleSwitch x:Name="ToggleOledDefault" Header="OLED Power Saving Mode in Drive+" Toggled="ToggleOledDefault_Toggled" Foreground="#FFFFFF"/>
 </StackPanel>
+</ScrollViewer>
 </PivotItem>
 </Pivot>
 </Grid>
